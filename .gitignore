@@ -1,0 +1,13 @@
+# Never commit credentials
+secrets/
+*.env
+.env
+client_secret*.json
+youtube-oauth-client.json
+token*.json
+*.key
+
+# Dependencies / OS
+node_modules/
+Thumbs.db
+.DS_Store
