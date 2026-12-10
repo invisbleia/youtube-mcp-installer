@@ -19,7 +19,8 @@ you — full YouTube channel control from AI:
 
 The agent handles: Node check → Google Cloud project (APIs + OAuth consent + Desktop
 client) → MCP registration (OpenCode / Claude Code / Claude Desktop) → channel
-sign-in → live verification.
+sign-in → live verification → **creates a `youtube` skill** so future sessions can
+use YouTube with one phrase ("upload this video", "how are my videos doing").
 
 ## What gets installed
 

@@ -160,7 +160,66 @@ Config changes apply live in OpenCode (no restart); other clients may need a rel
 
 Report: channel name/handle, server status, and the file paths where credentials live.
 
-## Phase 5 — Tell the user what they can ask for
+## Phase 5 — Create a reusable skill (required — so the agent can use this later)
+
+The install is a one-time thing; the **skill** is what makes YouTube usable in every
+future session with one phrase. Create it as part of this install.
+
+**Where** — write `youtube/SKILL.md` under the first applicable location:
+
+| Agent | Directory |
+|---|---|
+| Claude Code (all projects, preferred) | `%USERPROFILE%\.claude\skills\youtube\SKILL.md` (Windows) / `~/.claude/skills/youtube/SKILL.md` |
+| Claude Code (current project only) | `.claude/skills/youtube/SKILL.md` |
+| OpenCode | `~/.agents/skills/youtube/SKILL.md` |
+| Another agent with a skills convention | its documented skills directory |
+| No skills convention | skip silently and mention it in the final report |
+
+**Write exactly this content** (adjust tool names if the server reports different ones):
+
+```markdown
+---
+name: youtube
+description: Manage the user's YouTube channel through the youtube-channel-mcp tools. Use whenever the user asks to upload or publish a video or Short, edit a video's title, description, tags or thumbnail, change visibility or schedule, manage captions/subtitles, read or reply to comments, check channel analytics, views, subscribers or retention, run SEO checks or A/B tests, cut Shorts, or manage playlists — even when they only say "post the video", "how are my videos doing", or "fix the title of my last upload".
+---
+
+# YouTube channel management
+
+The `youtube` MCP server manages the user's channel via the official YouTube Data and
+Analytics APIs.
+
+## Before every task
+Call `auth_status`. If `channels` is empty, call `connect_channel` — Google sign-in opens
+in the browser; hand sign-in/2FA to the user and wait.
+
+## Workflows
+- **Upload**: `generate_metadata` (title/description/chapters/tags) → `preview_metadata` → `upload_video` (`file_path` on this machine, or `url`) → poll `get_upload_status` until ready. Thumbnail, playlists and captions go in the same call.
+- **Edit**: `list_my_videos` / `get_video` → `update_video` (title, description, tags, category) → `set_thumbnail`, `set_visibility` (publish/unlist/schedule).
+- **Comments**: `list_comments` (per video or channel-wide, incl. held-for-review) → `reply_to_comment` / `moderate_comments`.
+- **Analytics**: `get_analytics` — overview, daily, top_videos, traffic_sources, search_terms, retention, geography, devices.
+- **Growth**: `analyze_video`, `seo_check`, `find_outliers`, `research_topic`, `best_publish_time`, `create_ab_test` (title/thumbnail A/B tests).
+- **Captions**: `upload_captions` (.srt/.vtt), `download_captions`, `transcribe_video`.
+- **Playlists & channel**: `create_playlist`, `add_to_playlist`, `update_channel`, `set_channel_banner`.
+
+## Rules
+- Public or destructive actions (publish, schedule, public replies, profile changes,
+  deletes) return `CONFIRMATION REQUIRED`. Show the user the summary and wait for their
+  explicit yes before calling again with the token. Never invent approval.
+- Quota: ~10,000 units/day ≈ 6 uploads. On `quotaExceeded`, stop — uploads resume after
+  the midnight Pacific reset.
+- If an upload is forced to **private** (unaudited Google project), tell the user: they
+  must publish it in YouTube Studio.
+- Sign-in expires every ~7 days while the consent screen is in *Testing* mode → run
+  `connect_channel` again.
+- Not available via API (tell the user to do it in YouTube Studio): pinning comments,
+  channel name/handle change, community posts.
+```
+
+Then **verify the skill is discoverable**: for Claude Code, confirm the file exists at
+the path above (Claude picks it up next session, or immediately with `/skills`); for
+OpenCode, confirm it appears in the skills list. Report the exact path to the user.
+
+## Phase 6 — Tell the user what they can ask for
 
 - **Upload:** "upload `C:\path\video.mp4` with title X, tags Y, thumbnail Z, schedule Friday 6 pm"
 - **Edit:** change title/description/tags/category, visibility (publish/unlist/schedule), thumbnail
